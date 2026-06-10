@@ -1,0 +1,439 @@
+Kubernetes On-Premise sur Machines Virtuelles : Étude Comparative entre kubeadm et Kubespray
+1. Introduction
+Kubernetes est aujourd'hui la plateforme de référence pour l'orchestration des conteneurs. Dans les environnements On-Premise, notamment sur des infrastructures virtualisées (VMware, OpenStack, Proxmox, Hyper-V ou KVM), plusieurs méthodes permettent de déployer un cluster Kubernetes.
+Parmi les solutions les plus utilisées figurent :
+•	kubeadm, l'outil officiel de bootstrap de Kubernetes.
+•	Kubespray, un framework d'automatisation basé sur Ansible permettant de déployer des clusters Kubernetes prêts pour la production.
+L'objectif de ce document est de présenter ces deux solutions, leurs méthodes d'installation, leur relation technique ainsi que leur pertinence dans le cadre d'un déploiement Kubernetes On-Premise sur machines virtuelles.
+________________________________________
+2. Présentation de kubeadm
+2.1 Définition
+kubeadm est l'outil officiel du projet Kubernetes destiné à initialiser et configurer un cluster Kubernetes.
+Il fournit principalement deux commandes :
+•	kubeadm init
+•	kubeadm join
+Son rôle est de déployer les composants essentiels du cluster :
+•	kube-apiserver
+•	kube-controller-manager
+•	kube-scheduler
+•	etcd
+•	kubelet
+kubeadm ne gère pas :
+•	le provisionnement des machines ;
+•	l'installation du système d'exploitation ;
+•	l'installation des outils d'observabilité ;
+•	l'automatisation globale de l'infrastructure.
+Il se concentre uniquement sur le bootstrap du cluster Kubernetes.
+2.2 Caractéristiques principales
+•	Solution officielle Kubernetes.
+•	Compatible Cloud et Bare Metal.
+•	Support de la Haute Disponibilité (HA).
+•	Support des mises à jour de cluster.
+•	Forte flexibilité.
+•	Peu de dépendances externes.
+________________________________________
+3. Présentation de Kubespray
+3.1 Définition
+Kubespray est un projet open-source maintenu par Kubernetes SIGs.
+Il combine :
+•	Ansible
+•	kubeadm
+•	scripts de configuration système
+•	bonnes pratiques Kubernetes
+afin de déployer automatiquement un cluster Kubernetes complet.
+Kubespray apporte une couche d'automatisation autour de kubeadm.
+3.2 Caractéristiques principales
+•	Déploiement automatisé via Ansible.
+•	Gestion native des clusters HA.
+•	Support des environnements On-Premise.
+•	Compatible Bare Metal et machines virtuelles.
+•	Gestion simplifiée des upgrades.
+•	Déploiements reproductibles (Infrastructure as Code).
+________________________________________
+4. Méthodes d'installation
+4.1 Installation avec kubeadm
+Étape 1 : Préparation des serveurs
+Installation :
+•	Linux (Ubuntu, Rocky Linux, Debian, etc.)
+•	Containerd
+•	kubelet
+•	kubectl
+•	kubeadm
+Étape 2 : Initialisation du Control Plane
+Exécution :
+kubeadm init
+Étape 3 : Installation du réseau
+Exemples :
+•	Calico
+•	Cilium
+•	Flannel
+Étape 4 : Ajout des nœuds Workers
+Exécution :
+kubeadm join ...
+Schéma simplifié
+Administrateur
+|
++--> Préparation VM
+|
++--> Installation Containerd
+|
++--> kubeadm init
+|
++--> Installation CNI
+|
++--> kubeadm join
+|
++--> Configuration manuelle
+________________________________________
+4.2 Installation avec Kubespray
+Étape 1 : Préparation
+Installation :
+•	Python
+•	Ansible
+•	Kubespray
+Étape 2 : Création de l'inventaire
+Exemple :
+[all]
+master1
+master2
+master3
+worker1
+worker2
+Étape 3 : Paramétrage
+Fichiers :
+•	all.yml
+•	k8s-cluster.yml
+•	addons.yml
+Étape 4 : Déploiement
+Exécution :
+ansible-playbook -i inventory/mycluster/inventory.ini cluster.yml
+Schéma simplifié
+Administrateur
+|
++--> Inventaire Ansible
+|
++--> Kubespray
+|
++--> Configuration OS
+|
++--> Installation Containerd
+|
++--> Déploiement Kubernetes
+|
++--> Déploiement Réseau
+|
++--> Configuration HA
+________________________________________
+5. Relation entre kubeadm et Kubespray
+Une idée reçue fréquente consiste à opposer kubeadm et Kubespray.
+En réalité :
+Kubespray utilise kubeadm pour réaliser l'installation Kubernetes.
+Architecture simplifiée :
+Kubespray
+|
++--> Ansible
+|
++--> Configuration système
+|
++--> Installation Containerd
+|
++--> Déploiement CNI
+|
++--> kubeadm
+|
++--> Kubernetes
+Ainsi :
+•	kubeadm est le moteur de bootstrap.
+•	Kubespray est la couche d'automatisation.
+Le choix n'est donc pas réellement "Kubespray ou kubeadm", mais plutôt :
+"Utiliser kubeadm directement ou utiliser Kubespray pour automatiser kubeadm."
+________________________________________
+6. Comparaison Kubespray vs kubeadm pour un environnement Legacy On-Premise sur VMs
+6.1 Critères d'évaluation
+Dans un contexte d'entreprise disposant :
+•	d'une infrastructure VMware ou OpenStack ;
+•	de machines virtuelles existantes ;
+•	d'une exploitation interne ;
+•	d'exigences de haute disponibilité ;
+les critères suivants sont généralement importants :
+•	simplicité de déploiement ;
+•	maintenabilité ;
+•	évolutivité ;
+•	automatisation ;
+•	exploitation à long terme.
+6.2 Tableau comparatif
+Critère	kubeadm	Kubespray
+Méthode officielle Kubernetes	Oui	Utilise kubeadm
+Déploiement automatisé	Non	Oui
+Haute disponibilité	Manuelle	Native
+Ajout de nœuds	Manuel	Automatisé
+Upgrade de cluster	Manuel	Automatisé
+Reproductibilité	Faible	Élevée
+Infrastructure as Code	Limitée	Oui
+Dépannage	Plus simple	Plus complexe
+Courbe d'apprentissage	Faible	Moyenne
+Adapté à la production	Oui	Oui
+Adapté à plusieurs clusters	Moyen	Excellent
+________________________________________
+7. Avantages et inconvénients
+7.1 kubeadm
+Avantages
+•	Solution officielle Kubernetes.
+•	Faible complexité.
+•	Contrôle complet du cluster.
+•	Très bon outil d'apprentissage.
+Inconvénients
+•	Beaucoup d'opérations manuelles.
+•	Gestion HA plus complexe.
+•	Maintenance plus coûteuse.
+•	Risque d'erreurs humaines.
+________________________________________
+7.2 Kubespray
+Avantages
+•	Déploiement reproductible.
+•	Excellente gestion HA.
+•	Automatisation complète.
+•	Maintenance facilitée.
+•	Très adapté aux environnements On-Premise.
+Inconvénients
+•	Dépendance à Ansible.
+•	Plus complexe à maîtriser.
+•	Débogage parfois plus difficile.
+________________________________________
+8. Avis et recommandations
+Cas n°1 : Laboratoire ou POC
+Recommandation :
+kubeadm
+Justification :
+•	Rapidité de mise en œuvre.
+•	Compréhension des composants Kubernetes.
+•	Infrastructure limitée.
+________________________________________
+Cas n°2 : Production On-Premise Legacy
+Recommandation :
+Kubespray
+Justification :
+•	Réduction des tâches manuelles.
+•	Gestion simplifiée des mises à jour.
+•	Déploiement reproductible.
+•	Gestion facilitée des clusters HA.
+________________________________________
+Cas n°3 : Plusieurs clusters (DEV / TEST / PROD)
+Recommandation :
+Kubespray
+Justification :
+•	Standardisation.
+•	Automatisation.
+•	Réduction des écarts de configuration.
+________________________________________
+9. Conclusion
+kubeadm constitue la solution officielle de déploiement Kubernetes et reste la meilleure approche pour comprendre les mécanismes internes de la plateforme.
+Cependant, dans un contexte de production On-Premise basé sur des machines virtuelles, Kubespray apparaît généralement comme la solution la plus adaptée. Grâce à son automatisation via Ansible et à son utilisation de kubeadm en arrière-plan, il permet de déployer, maintenir et faire évoluer des clusters Kubernetes de manière fiable et reproductible.
+Pour une infrastructure d'entreprise disposant d'environnements DEV, TEST et PROD hébergés sur des VM, Kubespray représente aujourd'hui l'approche la plus robuste et la plus industrialisable.
+10. Références
+Documentation officielle Kubernetes :
+•	Kubernetes Documentation – kubeadm
+https://kubernetes.io/docs/reference/setup-tools/kubeadm/
+•	Bootstrapping Clusters with kubeadm
+https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/
+•	Creating a Cluster with kubeadm
+https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/
+Documentation Kubespray :
+•	Kubespray Official Project
+https://github.com/kubernetes-sigs/kubespray
+•	Kubespray Documentation
+https://kubespray.io/
+
+
+ANNEXE A – Procédure d'installation Kubernetes avec kubeadm
+
+Étape 1 : Préparation des nœuds
+Cette étape doit être réalisée sur tous les nœuds du cluster (Masters et Workers).
+Désactivation du swap
+Kubernetes exige que le swap soit désactivé.
+swapoff -a
+sed -ri 's/(.*)swap(.*)/#\1swap\2/g' /etc/fstab
+Installation de containerd
+apt install -y containerd
+Génération de la configuration containerd
+mkdir -p /etc/containerd
+containerd config default > /etc/containerd/config.toml
+Activation du driver systemd
+sed -ri 's/SystemdCgroup = false/SystemdCgroup = true/g' \
+/etc/containerd/config.toml
+Démarrage du service
+systemctl restart containerd
+systemctl enable containerd
+________________________________________
+Étape 2 : Configuration du noyau Linux
+À réaliser sur tous les nœuds.
+Chargement des modules requis
+modprobe overlay
+modprobe br_netfilter
+Configuration persistante :
+cat <<EOF | tee /etc/modules-load.d/k8s.conf
+overlay
+br_netfilter
+EOF
+Configuration réseau
+cat <<EOF | tee /etc/sysctl.d/k8s.conf
+net.bridge.bridge-nf-call-iptables=1
+net.bridge.bridge-nf-call-ip6tables=1
+net.ipv4.ip_forward=1
+EOF
+Application des paramètres :
+sysctl --system
+________________________________________
+Étape 3 : Installation des composants Kubernetes
+À réaliser sur tous les nœuds.
+Ajout du dépôt Kubernetes
+VERSION="1.33"
+
+mkdir -p /etc/apt/keyrings
+
+curl -fsSL \
+https://pkgs.k8s.io/core:/stable:/v${VERSION}/deb/Release.key \
+| gpg --dearmor \
+-o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+echo "deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] \
+https://pkgs.k8s.io/core:/stable:/v${VERSION}/deb/ /" \
+| tee /etc/apt/sources.list.d/kubernetes.list
+Installation des packages
+apt update
+
+apt install -y \
+kubelet \
+kubeadm \
+kubectl
+Verrouillage des versions
+apt-mark hold kubelet kubeadm kubectl
+Activation du kubelet
+systemctl enable --now kubelet
+________________________________________
+Étape 4 : Initialisation du Control Plane
+Cette étape est réalisée uniquement sur le premier nœud Master.
+Préchargement des images Kubernetes
+kubeadm config images pull
+Initialisation du cluster
+kubeadm init \
+  --node-name=<MASTER_NAME> \
+  --control-plane-endpoint=<CONTROL_PLANE_ENDPOINT> \
+  --pod-network-cidr=<POD_NETWORK_CIDR> \
+  --service-cidr=<SERVICE_CIDR>
+Exemple :
+kubeadm init \
+  --node-name=master01 \
+  --control-plane-endpoint=k8s.cluster.local \
+  --pod-network-cidr=10.244.0.0/16 \
+  --service-cidr=10.96.0.0/12
+À la fin de l'installation, kubeadm génère automatiquement une commande permettant d'intégrer les nœuds Workers au cluster.
+________________________________________
+Étape 5 : Configuration de kubectl
+À réaliser uniquement sur le nœud Master.
+mkdir -p $HOME/.kube
+
+cp /etc/kubernetes/admin.conf $HOME/.kube/config
+
+chown $(id -u):$(id -g) $HOME/.kube/config
+Vérification :
+kubectl get nodes
+________________________________________
+Étape 6 : Installation du plugin réseau (CNI)
+Cette étape doit être réalisée depuis le Master.
+Kubernetes nécessite l'installation d'un plugin réseau (CNI) afin de permettre la communication entre les Pods.
+Exemples de solutions compatibles :
+•	Calico
+•	Cilium
+•	Flannel
+Exemple avec Calico :
+kubectl apply -f <MANIFEST_CALICO>
+Vérification :
+kubectl get pods -A
+________________________________________
+Étape 7 : Ajout des nœuds Workers
+Depuis le Master, générer une nouvelle commande d'intégration :
+kubeadm token create --print-join-command
+Exemple :
+kubeadm join <CONTROL_PLANE_ENDPOINT>:6443 \
+  --token <TOKEN> \
+  --discovery-token-ca-cert-hash sha256:<HASH>
+Exécuter cette commande sur chaque nœud Worker.
+________________________________________
+Étape 8 : Ajout de nœuds Control Plane supplémentaires (HA)
+Pour mettre en place un cluster hautement disponible, des nœuds Masters supplémentaires peuvent être ajoutés.
+Depuis le Master principal :
+kubeadm init phase upload-certs --upload-certs
+Puis sur chaque nouveau Master :
+kubeadm join <CONTROL_PLANE_ENDPOINT>:6443 \
+  --token <TOKEN> \
+  --discovery-token-ca-cert-hash sha256:<HASH> \
+  --control-plane \
+  --certificate-key <CERTIFICATE_KEY>
+________________________________________
+Vérifications finales
+Afficher les nœuds du cluster :
+kubectl get nodes
+Afficher les Pods système :
+kubectl get pods -A
+Afficher les informations du cluster :
+kubectl cluster-info
+Le cluster est considéré comme opérationnel lorsque tous les nœuds sont dans l'état Ready et que les composants système sont en état Running.
+
+
+ANNEXE B – Procédure d'installation Kubernetes avec Kubespray
+
+B.1 Prérequis
+Machine Ansible :
+•	Python 3
+•	Git
+•	Ansible
+Cluster cible :
+•	VM Linux
+•	SSH configuré
+•	Utilisateur sudo
+________________________________________
+B.2 Récupération de Kubespray
+git clone https://github.com/kubernetes-sigs/kubespray.git
+cd kubespray
+________________________________________
+B.3 Installation des dépendances
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+________________________________________
+B.4 Création de l'inventaire
+cp -rfp inventory/sample inventory/production
+Déclaration des nœuds :
+CONFIG_FILE=inventory/production/hosts.yaml
+python3 contrib/inventory_builder/inventory.py 
+<IP_NODE_1> <IP_NODE_2> <IP_NODE_3>
+________________________________________
+B.5 Personnalisation
+Fichiers principaux :
+inventory/production/group_vars/k8s_cluster/k8s-cluster.yml
+inventory/production/group_vars/all/all.yml
+Paramètres courants :
+•	Version Kubernetes
+•	Plugin réseau
+•	CIDR Pods
+•	CIDR Services
+•	Registry privée
+________________________________________
+B.6 Déploiement du cluster
+ansible-playbook 
+-i inventory/production/hosts.yaml 
+cluster.yml 
+-b
+________________________________________
+B.7 Vérification
+kubectl get nodes
+kubectl get pods -A
+________________________________________
+B.8 Ajout d'un Worker
+Ajouter le nœud dans hosts.yaml
+Puis relancer :
+ansible-playbook 
+-i inventory/production/hosts.yaml 
+scale.yml 
+-b
+
